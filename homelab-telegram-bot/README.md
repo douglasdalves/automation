@@ -60,6 +60,7 @@ python bot.py
 - `/deploy_finance`: atualiza o repositorio e reinicia `dc-finance-api` e `dc-finance-dash`.
 - `/finance_bkp`: executa o mesmo script de backup financeiro usado pelo cron e informa o destino remoto confirmado.
 - Perguntas em linguagem natural, por exemplo “quanto gastei com luz nos meses anteriores?” ou “liste investimentos em Tesouro de Jan/26 a Jun/26”, consultam lançamentos históricos por nome via MCP.
+- Perguntas como “liste os meses financeiros disponíveis” ou “qual foi o saldo geral de Nov/26?” podem consultar meses anteriores e seus resumos pelo MCP.
 - `/conta_fixa <nome> <valor> [mês/ano]`: pede confirmação e define o valor mensal de uma conta fixa. Sem mês, usa o atual; para outra competência, informe-a no formato `Mmm/aa`. Exemplo: `/conta_fixa luz 120,50 Nov/26`.
 - `/restart_service`: mostra botoes para escolher qual servico reiniciar.
 - `/restart_docker`: lista os containers Docker ativos e mostra botoes para escolher qual reiniciar.

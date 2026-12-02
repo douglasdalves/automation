@@ -163,6 +163,160 @@ def get_current_month_summary() -> dict:
     }
 
 
+def get_finance_summary(month: str = "") -> dict:
+    """Return the summary for an exact calendar month or for the current month."""
+    month = str(month or "").strip()
+    requested_index = None
+    month_label = ""
+    if month:
+        try:
+            requested_index = _parse_month_filter(month, "Mês")
+        except ValueError as exc:
+            return {"success": False, "error": str(exc)}
+        match = re.fullmatch(r"([a-z]{3})/(\d{2}|\d{4})", month, re.IGNORECASE)
+        month_name, year_text = match.groups()
+        year = int(year_text)
+        if len(year_text) == 2:
+            year += 2000
+        month_label = f"{month_name.lower().capitalize()}/{year % 100:02d}"
+
+    if not Config.FINANCE_DASHBOARD_DATA_URL:
+        return {
+            "success": False,
+            "error": "FINANCE_DASHBOARD_DATA_URL não está configurada no arquivo .env.",
+        }
+
+    try:
+        response = httpx.get(Config.FINANCE_DASHBOARD_DATA_URL, timeout=10.0)
+        response.raise_for_status()
+        payload = response.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        return {
+            "success": False,
+            "error": f"Não foi possível consultar o painel financeiro: {exc}",
+        }
+
+    months = payload.get("months", []) if isinstance(payload, dict) else []
+    if not isinstance(months, list) or not months:
+        return {
+            "success": False,
+            "error": "O painel financeiro não possui meses cadastrados.",
+        }
+
+    if requested_index is not None:
+        selected = next(
+            (
+                item
+                for item in months
+                if isinstance(item, dict)
+                and _month_index(item.get("label", "")) == requested_index
+            ),
+            None,
+        )
+        if selected is None:
+            return {
+                "success": False,
+                "error": f"Não há saldo cadastrado para {month_label}.",
+            }
+        today = datetime.now().astimezone().date()
+        is_current_month = requested_index == today.year * 12 + today.month
+    else:
+        today = datetime.now().astimezone().date()
+        current_index = today.year * 12 + today.month
+        selected, is_current_month = _select_current_or_previous_month(
+            months, current_index
+        )
+        if selected is None:
+            return _current_month_missing_error()
+        month_label = str(selected.get("label", _month_label(today)))
+
+    fields = (
+        "saldo_anterior",
+        "receita",
+        "ganho_extra",
+        "despesas",
+        "extras",
+        "investimentos",
+        "saldo",
+    )
+    summary = {field: float(selected.get(field) or 0) for field in fields}
+    return {
+        "success": True,
+        "requested_month": month_label,
+        "month": str(selected.get("label", month_label)),
+        "is_current_month": is_current_month,
+        "summary": summary,
+    }
+
+
+def list_finance_months(year: str = "") -> dict:
+    """List registered months, optionally filtered by year."""
+    year = str(year or "").strip()
+    selected_year = None
+    if year:
+        match = re.fullmatch(r"(\d{2}|\d{4})", year)
+        if not match:
+            return {
+                "success": False,
+                "error": "Ano inválido. Use AA ou AAAA, por exemplo 26 ou 2026.",
+            }
+        selected_year = int(year)
+        if len(year) == 2:
+            selected_year += 2000
+        if selected_year < 2000 or selected_year > 2099:
+            return {
+                "success": False,
+                "error": "O ano deve estar entre 2000 e 2099.",
+            }
+
+    if not Config.FINANCE_DASHBOARD_DATA_URL:
+        return {
+            "success": False,
+            "error": "FINANCE_DASHBOARD_DATA_URL não está configurada no arquivo .env.",
+        }
+
+    try:
+        response = httpx.get(Config.FINANCE_DASHBOARD_DATA_URL, timeout=10.0)
+        response.raise_for_status()
+        payload = response.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        return {
+            "success": False,
+            "error": f"Não foi possível consultar o painel financeiro: {exc}",
+        }
+
+    months = payload.get("months", []) if isinstance(payload, dict) else []
+    if not isinstance(months, list):
+        months = []
+
+    today = datetime.now().astimezone().date()
+    current_index = today.year * 12 + today.month
+    records = []
+    for month in months:
+        if not isinstance(month, dict):
+            continue
+        month_index = _month_index(month.get("label", ""))
+        if month_index <= 0 or month_index >= current_index:
+            continue
+        month_year = month_index // 12
+        if selected_year is not None and month_year != selected_year:
+            continue
+        records.append(
+            {
+                "month": str(month.get("label", "")),
+                "saldo": float(month.get("saldo") or 0),
+            }
+        )
+
+    records.sort(key=lambda record: _month_index(record["month"]), reverse=True)
+    return {
+        "success": True,
+        "year": selected_year,
+        "count": len(records),
+        "months": records,
+    }
+
+
 def get_current_month_investments() -> dict:
     """Return investment items shown by the dashboard for the current month."""
     if not Config.FINANCE_DASHBOARD_DATA_URL:
