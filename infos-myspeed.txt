@@ -1,0 +1,6 @@
+Sim. O MySpeed guarda resultados pelo período de retenção configurado e oferece uma API para consultar ou exportar o histórico:
+
+GET /api/speedtests?limit=100 lista resultados; use afterId para paginar.
+GET /api/speedtests/export?from=AAAA-MM-DD&to=AAAA-MM-DD&format=csv exporta um intervalo em CSV; também aceita JSON.
+Os endpoints exigem autenticação.
+Uma ressalva: a integração Prometheus nativa expõe as métricas do teste mais recente, não todo o histórico. Ela funciona bem para monitoramento contínuo no Grafana; para trazer consultas passadas a outro painel, use a API ou a exportação CSV/JSON. Eu evitaria ler o banco interno diretamente, para não acoplar o painel ao formato de armazenamento do MySpeed.
