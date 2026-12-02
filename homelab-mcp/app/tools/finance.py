@@ -8,6 +8,12 @@ from app.services.finance import (
     search_finance_history,
     set_month_fixed_account,
 )
+from app.services.finance import (
+    get_finance_summary as get_exact_finance_summary,
+)
+from app.services.finance import (
+    list_finance_months as list_available_finance_months,
+)
 from app.services.finance_backup import run_finance_backup
 
 
@@ -16,6 +22,16 @@ def register_finance_tools(mcp):
     def get_current_finance_summary() -> dict:
         """Consulta no dashboard financeiro o resumo mensal do mês atual."""
         return get_current_month_summary()
+
+    @mcp.tool()
+    def get_finance_summary(month: str = "") -> dict:
+        """Consulta o resumo financeiro de um mês exato no formato Mmm/aa, como Nov/26."""
+        return get_exact_finance_summary(month)
+
+    @mcp.tool()
+    def list_finance_months(year: str = "") -> dict:
+        """Lista os meses cadastrados que não são o mês atual, com filtro opcional de ano AA ou AAAA."""
+        return list_available_finance_months(year)
 
     @mcp.tool()
     def get_current_finance_investments() -> dict:
