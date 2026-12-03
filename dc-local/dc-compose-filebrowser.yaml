@@ -109,7 +109,7 @@ x-casaos:
   description:
     en_US: Reliable and Performant File Management Desktop Sync and File Sharing Tool.
   developer: filebrowser
-  hostname: file.aphome201.local
+  hostname: files.aphome201.tec.br
   icon: https://cdn.jsdelivr.net/gh/selfhst/icons/png/file-browser.png
   id: com.bigbeartechworld.filebrowser
   index: /
