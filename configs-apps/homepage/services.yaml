@@ -54,7 +54,7 @@
 - Armazenamento:
     - File Browser:
         icon: filebrowser.svg
-        href: https://file.aphome201.tec.br:10180/
+        href: https://files.aphome201.tec.br
         description: Gerenciamento de arquivos
         server: local
         container: dc-filebrowser

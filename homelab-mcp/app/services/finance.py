@@ -32,7 +32,7 @@ def _month_label(today: date | None = None) -> str:
     return f"{_MONTHS[today.month - 1]}/{today.year % 100:02d}"
 
 
-def _month_index(label: str) -> int:
+def _month_index(label: object) -> int:
     """Parse dashboard labels such as ``set/26`` into a sortable index."""
     text = str(label or "").lower()
     month = next(
@@ -174,6 +174,7 @@ def get_finance_summary(month: str = "") -> dict:
         except ValueError as exc:
             return {"success": False, "error": str(exc)}
         match = re.fullmatch(r"([a-z]{3})/(\d{2}|\d{4})", month, re.IGNORECASE)
+        assert match is not None
         month_name, year_text = match.groups()
         year = int(year_text)
         if len(year_text) == 2:

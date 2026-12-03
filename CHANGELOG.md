@@ -36,6 +36,7 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 - Compose de dashboard financeiro em [dc-local/dc-finan-dashboard.yaml](dc-local/dc-finan-dashboard.yaml)
 
 ### Ajustado
+- Correções de tipagem na validação de mês e leitura de rótulos do painel financeiro
 - Deploy `/deploy_finance` passa a atualizar o repositório financeiro independente de `DEPLOY_REPOSITORY_DIR`
 - CI fixa Ubuntu 22.04 para manter disponivel o Python 3.8 nos runners hospedados
 - Painel financeiro reorganizado em abas mensal e anual, com totais do ano e gráficos mais amplos
