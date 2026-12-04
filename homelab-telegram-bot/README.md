@@ -58,8 +58,10 @@ python bot.py
 - `/deploy`: atualiza o repositorio e reinicia os servicos configurados.
 - `/deploy_sync`: copia os arquivos definidos no `app-config-sync`, sem atualizar o repositorio ou reiniciar servicos.
 - `/deploy_finance`: atualiza o repositorio e reinicia `dc-finance-api` e `dc-finance-dash`.
+- `/finance [mês/ano]`: mostra o resumo financeiro atual ou de um mês exato, por exemplo `/finance Nov/26`.
+- `/finance_invest [mês/ano]`: lista os investimentos atuais ou os itens e total de um mês exato, por exemplo `/finance_invest Nov/26`.
 - `/finance_bkp`: executa o mesmo script de backup financeiro usado pelo cron e informa o destino remoto confirmado.
-- Perguntas em linguagem natural, por exemplo “quanto gastei com luz nos meses anteriores?” ou “liste investimentos em Tesouro de Jan/26 a Jun/26”, consultam lançamentos históricos por nome via MCP.
+- Perguntas em linguagem natural, por exemplo “quanto gastei com luz nos meses anteriores?”, “liste investimentos em Tesouro de Jan/26 a Jun/26” ou “quais foram meus investimentos em Nov/26?”, consultam o histórico via MCP.
 - Perguntas como “liste os meses financeiros disponíveis” ou “qual foi o saldo geral de Nov/26?” podem consultar meses anteriores e seus resumos pelo MCP.
 - `/conta_fixa <nome> <valor> [mês/ano]`: pede confirmação e define o valor mensal de uma conta fixa. Sem mês, usa o atual; para outra competência, informe-a no formato `Mmm/aa`. Exemplo: `/conta_fixa luz 120,50 Nov/26`.
 - `/restart_service`: mostra botoes para escolher qual servico reiniciar.

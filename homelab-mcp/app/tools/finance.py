@@ -9,6 +9,9 @@ from app.services.finance import (
     set_month_fixed_account,
 )
 from app.services.finance import (
+    get_finance_investments as get_month_finance_investments,
+)
+from app.services.finance import (
     get_finance_summary as get_exact_finance_summary,
 )
 from app.services.finance import (
@@ -37,6 +40,11 @@ def register_finance_tools(mcp):
     def get_current_finance_investments() -> dict:
         """Consulta no dashboard financeiro os investimentos do mês atual."""
         return get_current_month_investments()
+
+    @mcp.tool()
+    def get_finance_investments(month: str = "") -> dict:
+        """Consulta os itens e o total de investimentos de um mês exato no formato Mmm/aa, como Nov/26."""
+        return get_month_finance_investments(month)
 
     @mcp.tool()
     def get_current_finance_accounts() -> dict:
