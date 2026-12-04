@@ -68,12 +68,12 @@ def format_brl(value: float) -> str:
     return f"R$ {value:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
-def format_finance_summary(data: dict) -> str:
+def format_finance_summary(data: dict, exact_month: bool = False) -> str:
     summary = data.get("summary", {})
     month = html.escape(str(data.get("month", "mês atual")))
     fallback = (
         ""
-        if data.get("is_current_month")
+        if data.get("is_current_month") or exact_month
         else "\n<i>O mês atual ainda não está cadastrado; exibindo o último registro até o mês atual.</i>"
     )
     rows = (
@@ -101,11 +101,30 @@ async def finance_command(
         await update.message.reply_text("⛔ Acesso não autorizado.")
         return
 
+    if len(context.args) > 1:
+        await update.message.reply_text(
+            "Use /finance [mês/ano]. Exemplo: /finance Nov/26"
+        )
+        return
+
+    month = ""
+    if context.args:
+        try:
+            month = parse_fixed_account_month(context.args[0])
+        except ValueError as exc:
+            await update.message.reply_text(f"❌ {html.escape(str(exc))}")
+            return
+
     try:
-        data = await call_mcp_tool("get_current_finance_summary")
+        if month:
+            data = await call_mcp_tool("get_finance_summary", {"month": month})
+        else:
+            data = await call_mcp_tool("get_current_finance_summary")
         if not data.get("success"):
             raise RuntimeError(data.get("error", "Erro desconhecido"))
-        await update.message.reply_text(format_finance_summary(data), parse_mode="HTML")
+        await update.message.reply_text(
+            format_finance_summary(data, exact_month=bool(month)), parse_mode="HTML"
+        )
     except Exception as exc:
         logger.exception("Erro ao consultar resumo financeiro")
         await update.message.reply_text(
@@ -122,18 +141,35 @@ async def finance_invest_command(
         await update.message.reply_text("⛔ Acesso não autorizado.")
         return
 
+    if len(context.args) > 1:
+        await update.message.reply_text(
+            "Use /finance_invest [mês/ano]. Exemplo: /finance_invest Nov/26"
+        )
+        return
+
+    month = ""
+    if context.args:
+        try:
+            month = parse_fixed_account_month(context.args[0])
+        except ValueError as exc:
+            await update.message.reply_text(f"❌ {html.escape(str(exc))}")
+            return
+
     try:
-        data = await call_mcp_tool("get_current_finance_investments")
+        if month:
+            data = await call_mcp_tool("get_finance_investments", {"month": month})
+        else:
+            data = await call_mcp_tool("get_current_finance_investments")
         if not data.get("success"):
             raise RuntimeError(data.get("error", "Erro desconhecido"))
 
-        month = html.escape(str(data.get("month", "mês atual")))
+        display_month = html.escape(str(data.get("month", "mês atual")))
         fallback = (
             ""
-            if data.get("is_current_month")
+            if data.get("is_current_month") or month
             else "\n<i>O mês atual ainda não está cadastrado; exibindo o último registro até o mês atual.</i>"
         )
-        lines = [f"📈 <b>Investimentos por item — {month}</b>", ""]
+        lines = [f"📈 <b>Investimentos por item — {display_month}</b>", ""]
         items = data.get("items", [])
         if items:
             lines.extend(

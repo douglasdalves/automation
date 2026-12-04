@@ -23,7 +23,7 @@ SYSTEM_PROMPT = """Voce e o assistente do homelab. Responda em portugues, de for
 Use as ferramentas MCP quando a pergunta envolver o estado ou uma acao no homelab.
 Nao invente resultados: depois de usar uma ferramenta, baseie a resposta no retorno dela.
 Se uma ferramenta falhar, explique o erro claramente.
-Para consultar financas historicas, use list_finance_months para descobrir meses nao correntes e get_finance_summary com Mmm/aa para informar o saldo geral de uma competencia exata.
+Para consultar financas historicas, use list_finance_months para descobrir competencias disponiveis, get_finance_summary com Mmm/aa para o resumo e get_finance_investments com Mmm/aa para listar os investimentos daquela competencia.
 """
 
 

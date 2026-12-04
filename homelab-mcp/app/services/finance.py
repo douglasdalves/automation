@@ -318,8 +318,24 @@ def list_finance_months(year: str = "") -> dict:
     }
 
 
-def get_current_month_investments() -> dict:
-    """Return investment items shown by the dashboard for the current month."""
+def get_finance_investments(month: str = "") -> dict:
+    """Return investment items for an exact month or the current month."""
+    month = str(month or "").strip()
+    requested_index = None
+    month_label = ""
+    if month:
+        try:
+            requested_index = _parse_month_filter(month, "Mês")
+        except ValueError as exc:
+            return {"success": False, "error": str(exc)}
+        match = re.fullmatch(r"([a-z]{3})/(\d{2}|\d{4})", month, re.IGNORECASE)
+        assert match is not None
+        month_name, year_text = match.groups()
+        year = int(year_text)
+        if len(year_text) == 2:
+            year += 2000
+        month_label = f"{month_name.lower().capitalize()}/{year % 100:02d}"
+
     if not Config.FINANCE_DASHBOARD_DATA_URL:
         return {
             "success": False,
@@ -345,9 +361,26 @@ def get_current_month_investments() -> dict:
 
     today = datetime.now().astimezone().date()
     current_index = today.year * 12 + today.month
-    selected, is_current_month = _select_current_or_previous_month(
-        months, current_index
-    )
+    if requested_index is not None:
+        selected = next(
+            (
+                item
+                for item in months
+                if isinstance(item, dict)
+                and _month_index(item.get("label", "")) == requested_index
+            ),
+            None,
+        )
+        if selected is None:
+            return {
+                "success": False,
+                "error": f"Não há investimentos cadastrados para {month_label}.",
+            }
+        is_current_month = requested_index == current_index
+    else:
+        selected, is_current_month = _select_current_or_previous_month(
+            months, current_index
+        )
     if selected is None:
         return _current_month_missing_error()
 
@@ -356,6 +389,7 @@ def get_current_month_investments() -> dict:
         items = []
     return {
         "success": True,
+        "requested_month": month_label or _month_label(today),
         "month": selected.get("label", _month_label(today)),
         "is_current_month": is_current_month,
         "total": float(selected.get("investimentos") or 0),
@@ -368,6 +402,11 @@ def get_current_month_investments() -> dict:
             if isinstance(item, dict)
         ],
     }
+
+
+def get_current_month_investments() -> dict:
+    """Return investment items shown by the dashboard for the current month."""
+    return get_finance_investments()
 
 
 def get_current_month_accounts() -> dict:

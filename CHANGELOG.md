@@ -7,6 +7,7 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 ## [Unreleased]
 
 ### Adicionado
+- Consulta dos investimentos de qualquer competência pelo comando `/finance_invest Mmm/aa` e por linguagem natural via Grok; `/finance Mmm/aa` também permite escolher a competência
 - Consulta natural pelo Telegram/Grok do saldo geral por mês/ano e listagem dos meses financeiros anteriores disponíveis
 - Busca de lançamentos históricos de contas e investimentos por nome nas consultas em linguagem natural do Telegram
 - Aba Moradia no dashboard, com importação da planilha de energia e dados isolados do fluxo financeiro
