@@ -104,9 +104,7 @@ def _normalize_result(result: dict) -> dict:
     if type(result.get("id")) is not int or result["id"] < 1:
         raise SpeedtestTrackerError("Um resultado da API não contém um ID válido.")
     if _parse_timestamp(result.get("created_at")) is None:
-        raise SpeedtestTrackerError(
-            "Um resultado da API não contém uma data válida."
-        )
+        raise SpeedtestTrackerError("Um resultado da API não contém uma data válida.")
     download = _finite_speed(result, "download")
     upload = _finite_speed(result, "upload")
     if download is None or upload is None:
@@ -133,7 +131,12 @@ def _normalize_result(result: dict) -> dict:
 
 def get_latest_speedtest_result() -> dict:
     try:
-        result = _get_json("results/latest")
+        payload = _get_json("results/latest")
+        result = payload.get("data")
+        if not isinstance(result, dict):
+            raise SpeedtestTrackerError(
+                "A API não retornou um resultado válido do Speedtest Tracker."
+            )
         return {"success": True, "result": _normalize_result(result)}
     except SpeedtestTrackerError as exc:
         return _error_result(exc)
