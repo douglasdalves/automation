@@ -75,6 +75,7 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 - Exclusão das pastas de testes e dos artefatos de cache do projeto, sem impacto na execução principal do homelab
 
 ### Corrigido
+- Conversão das velocidades do Speedtest Tracker de bytes/s para Mbps nas consultas, estatísticas e alertas
 - Leitura do resultado mais recente do Speedtest Tracker ajustada para o envelope `data` da API
 - Importações e logging do monitor Speedtest ajustados para passar na validação Ruff
 - Backup financeiro passa a capturar o banco configurado no container da API (`/app/finance.db`)

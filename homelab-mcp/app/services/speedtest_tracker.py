@@ -100,13 +100,20 @@ def _error_result(exc: SpeedtestTrackerError) -> dict:
     return {"success": False, "error": str(exc)}
 
 
+def _speed_mbps(result: dict, field: str) -> float | None:
+    bytes_per_second = _finite_speed(result, field)
+    if bytes_per_second is None:
+        return None
+    return bytes_per_second * 8 / 1_000_000
+
+
 def _normalize_result(result: dict) -> dict:
     if type(result.get("id")) is not int or result["id"] < 1:
         raise SpeedtestTrackerError("Um resultado da API não contém um ID válido.")
     if _parse_timestamp(result.get("created_at")) is None:
         raise SpeedtestTrackerError("Um resultado da API não contém uma data válida.")
-    download = _finite_speed(result, "download")
-    upload = _finite_speed(result, "upload")
+    download = _speed_mbps(result, "download")
+    upload = _speed_mbps(result, "upload")
     if download is None or upload is None:
         raise SpeedtestTrackerError(
             "Um resultado da API não contém velocidades válidas."
@@ -173,8 +180,8 @@ def get_speedtest_statistics(period: str = "24h") -> dict:
             }
         if not start_at <= timestamp <= end_at:
             continue
-        download = _finite_speed(result, "download")
-        upload = _finite_speed(result, "upload")
+        download = _speed_mbps(result, "download")
+        upload = _speed_mbps(result, "upload")
         if download is None or upload is None:
             return {
                 "success": False,
@@ -344,8 +351,8 @@ def count_speedtests_below_expected(days: int = 7) -> dict:
             }
         if not start_at <= timestamp <= end_at:
             continue
-        download = _finite_speed(result, "download")
-        upload = _finite_speed(result, "upload")
+        download = _speed_mbps(result, "download")
+        upload = _speed_mbps(result, "upload")
         if download is None or upload is None:
             return {
                 "success": False,
