@@ -7,6 +7,8 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 ## [Unreleased]
 
 ### Adicionado
+- `homelab-speedtest-alert.service` incluído no menu do `auto-system.sh`
+- Configuração do sincronizador para atualizar as unidades systemd do monitor Speedtest no servidor
 - Consulta dos investimentos de qualquer competência pelo comando `/finance_invest Mmm/aa` e por linguagem natural via Grok; `/finance Mmm/aa` também permite escolher a competência
 - Consulta natural pelo Telegram/Grok do saldo geral por mês/ano e listagem dos meses financeiros anteriores disponíveis
 - Busca de lançamentos históricos de contas e investimentos por nome nas consultas em linguagem natural do Telegram
@@ -73,6 +75,7 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 - Exclusão das pastas de testes e dos artefatos de cache do projeto, sem impacto na execução principal do homelab
 
 ### Corrigido
+- Leitura do resultado mais recente do Speedtest Tracker ajustada para o envelope `data` da API
 - Importações e logging do monitor Speedtest ajustados para passar na validação Ruff
 - Backup financeiro passa a capturar o banco configurado no container da API (`/app/finance.db`)
 - Instalação das dependências Python da aplicação financeira ao iniciar o serviço da API

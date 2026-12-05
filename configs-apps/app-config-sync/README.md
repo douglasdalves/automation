@@ -41,3 +41,18 @@ sudo systemctl restart app-config-sync.path
 ```
 
 O script sincroniza somente os arquivos definidos em `sync.conf`, preservando outros arquivos nos destinos. Arquivos `.sh` recebem permissao executavel e arquivos `.conf` recebem permissao `644`.
+
+### Speedtest alert
+
+As unidades systemd do monitor Speedtest sao sincronizadas de
+`homelab-mcp/systemd` para `/etc/systemd/system`.
+
+O sincronizador copia os arquivos `.service` e `.timer` com permissao `644`,
+mas nao ativa ou recarrega unidades. Configure a unidade manualmente no
+servidor:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now homelab-speedtest-alert.timer
+sudo systemctl start homelab-speedtest-alert.service
+```

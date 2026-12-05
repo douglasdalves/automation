@@ -27,7 +27,7 @@ while IFS='|' read -r app_name source_dir destination_dir files; do
         fi
 
         mode=755
-        [[ "${file_pattern}" == *.conf ]] && mode=644
+        [[ "${file_pattern}" == *.conf || "${file_pattern}" == *.service || "${file_pattern}" == *.timer ]] && mode=644
         install -m "${mode}" -- "${source_files[@]}" "${destination_dir}/"
     done
 
