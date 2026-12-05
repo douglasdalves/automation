@@ -1,0 +1,17 @@
+[Unit]
+Description=Verifica novos resultados do Speedtest Tracker e envia alertas
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=dalves
+WorkingDirectory=/home/dalves/automation/homelab-mcp
+ExecStart=/home/dalves/automation/homelab-mcp/.venv/bin/python /home/dalves/automation/homelab-mcp/monitor_speedtest.py
+Environment=SPEEDTEST_MONITOR_STATE_FILE=/var/lib/homelab-speedtest-alert/state.json
+StateDirectory=homelab-speedtest-alert
+StateDirectoryMode=0750
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only

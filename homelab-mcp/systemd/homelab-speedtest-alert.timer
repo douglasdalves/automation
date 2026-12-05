@@ -1,0 +1,11 @@
+[Unit]
+Description=Agenda a verificação de novos testes de velocidade
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+Persistent=true
+Unit=homelab-speedtest-alert.service
+
+[Install]
+WantedBy=timers.target

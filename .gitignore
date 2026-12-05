@@ -5,6 +5,7 @@ __pycache__/
 dc-local/.env
 dc-local/beszel_agent_data
 homelab-mcp/app/services/__pycache__
+homelab-mcp/.state/
 homelab-mcp/tests/__pycache__
 homelab-mcp/app/tools/__pycache__
 configs-apps/app-finance-sync/__pycache__
