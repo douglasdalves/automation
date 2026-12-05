@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import os
 from pathlib import Path
 from typing import Optional
@@ -32,6 +33,25 @@ def _positive_int_env(name: str, default: str, maximum: Optional[int] = None) ->
     return parsed_value
 
 
+def _optional_positive_float_env(name: str) -> Optional[float]:
+    value = os.getenv(name, "").strip()
+    if not value:
+        return None
+
+    try:
+        parsed_value = float(value)
+    except ValueError as exc:
+        raise ValueError(
+            f"Configuração inválida: {name} deve ser um número positivo."
+        ) from exc
+
+    if not math.isfinite(parsed_value) or parsed_value <= 0:
+        raise ValueError(
+            f"Configuração inválida: {name} deve ser um número positivo."
+        )
+    return parsed_value
+
+
 class Config:
     MCP_NAME = os.getenv("MCP_NAME", "Health Check")
     MCP_HOST = os.getenv("MCP_HOST", "127.0.0.1")
@@ -52,3 +72,23 @@ class Config:
     FINANCE_BACKUP_COMMAND_TIMEOUT = _positive_int_env(
         "FINANCE_BACKUP_COMMAND_TIMEOUT", "900"
     )
+    SPEEDTEST_TRACKER_URL = os.getenv("SPEEDTEST_TRACKER_URL", "").strip().rstrip("/")
+    SPEEDTEST_TRACKER_API_TOKEN = os.getenv("SPEEDTEST_TRACKER_API_TOKEN", "").strip()
+    SPEEDTEST_MIN_DOWNLOAD_MBPS = _optional_positive_float_env(
+        "SPEEDTEST_MIN_DOWNLOAD_MBPS"
+    )
+    SPEEDTEST_MIN_UPLOAD_MBPS = _optional_positive_float_env(
+        "SPEEDTEST_MIN_UPLOAD_MBPS"
+    )
+    TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    SPEEDTEST_ALERT_CHAT_ID = os.getenv(
+        "SPEEDTEST_ALERT_CHAT_ID", os.getenv("TELEGRAM_ALLOWED_USER_ID", "")
+    ).strip()
+    SPEEDTEST_MONITOR_STATE_FILE = os.getenv(
+        "SPEEDTEST_MONITOR_STATE_FILE",
+        str(
+            Path(__file__).resolve().parents[1]
+            / ".state"
+            / "speedtest-alert.json"
+        ),
+    ).strip()
