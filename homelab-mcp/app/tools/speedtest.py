@@ -1,6 +1,10 @@
 from app.services.speedtest_tracker import (
     count_speedtests_below_expected as query_speedtests_below_expected,
+)
+from app.services.speedtest_tracker import (
     get_latest_speedtest_result as query_latest_speedtest,
+)
+from app.services.speedtest_tracker import (
     get_speedtest_statistics as query_speedtest_statistics,
 )
 
