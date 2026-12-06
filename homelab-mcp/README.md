@@ -147,7 +147,8 @@ resultado, calculam médias de `24h`, `7d` ou `30d` com a API de leitura e conta
 resultados abaixo dos limites (período de até 30 dias). Um teste é considerado
 abaixo do esperado quando download **ou** upload fica abaixo do respectivo limite.
 Os valores de velocidade recebidos em bytes por segundo são convertidos para Mbps
-antes de serem retornados ou comparados com os limites.
+antes de serem retornados ou comparados com os limites. Os horários dos resultados
+são apresentados no fuso local do servidor, com o deslocamento UTC explícito.
 
 ### Alertas automáticos
 
