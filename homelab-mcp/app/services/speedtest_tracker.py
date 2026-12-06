@@ -110,7 +110,8 @@ def _speed_mbps(result: dict, field: str) -> float | None:
 def _normalize_result(result: dict) -> dict:
     if type(result.get("id")) is not int or result["id"] < 1:
         raise SpeedtestTrackerError("Um resultado da API não contém um ID válido.")
-    if _parse_timestamp(result.get("created_at")) is None:
+    timestamp = _parse_timestamp(result.get("created_at"))
+    if timestamp is None:
         raise SpeedtestTrackerError("Um resultado da API não contém uma data válida.")
     download = _speed_mbps(result, "download")
     upload = _speed_mbps(result, "upload")
@@ -123,7 +124,7 @@ def _normalize_result(result: dict) -> dict:
     isp = data.get("isp") if isinstance(data, dict) else None
     return {
         "id": result["id"],
-        "created_at": result.get("created_at"),
+        "created_at": timestamp.astimezone().isoformat(timespec="seconds"),
         "download_mbps": download,
         "upload_mbps": upload,
         "ping_ms": _finite_speed(result, "ping"),
