@@ -74,7 +74,8 @@ CONTAINER_DATABASE="${CONTAINER_DATABASE:-/app/finance.db}"
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/finance}"
 RCLONE_REMOTE="${RCLONE_REMOTE:-}"
 RCLONE_PATH="${RCLONE_PATH:-homelab-backups/finance}"
-RETENTION_DAYS="${RETENTION_DAYS:-30}"
+RETENTION_DAYS="${RETENTION_DAYS:-60}"
+# retencao de 60 dias por padrao.
 
 if [ -z "$RCLONE_REMOTE" ]; then
   echo "Erro: RCLONE_REMOTE nao configurado em $CONFIG_FILE" >&2
