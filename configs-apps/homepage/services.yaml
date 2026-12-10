@@ -44,12 +44,12 @@
         server: local
         container: dc-adguard-home
 
-    - MySpeed:
-        icon: myspeed.svg
-        href: https://myspeed.aphome201.tec.br
+    - Speed Tracker:
+        icon: speedtest-tracker.svg
+        href: https://speed.aphome201.tec.br
         description: Monitoramento da velocidade da Internet
         server: local
-        container: dc-myspeed
+        container: dc-speedtest-tracker
 
 - Armazenamento:
     - File Browser:
