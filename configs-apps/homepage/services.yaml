@@ -61,14 +61,14 @@
 
 - Financeiro:
     - Finance Dashboard:
-        icon: homebank.svg
+        icon: dashboard.svg
         href: https://dashboard.aphome201.tec.br/dashboard.html
         description: Gerenciamento financeiro pessoal
         server: local
         container: dc-finance-dash
     
     - Finance Insert:
-        icon: homebank.svg
+        icon: dashboard.svg
         href: https://dashboard.aphome201.tec.br/insert.html
         description: Inserção de dados financeiros
         server: local
