@@ -106,6 +106,12 @@ def _git_pull(repository_dir: Path) -> dict[str, Any]:
 
 def deploy() -> dict[str, Any]:
     repository_dir = Path(os.getenv("DEPLOY_REPOSITORY_DIR", ".")).expanduser()
+    telegram_bot_repository_dir = Path(
+        os.getenv(
+            "TELEGRAM_BOT_REPOSITORY_DIR",
+            "/home/dalves/homelab-telegram-bot",
+        )
+    ).expanduser()
 
     if not repository_dir.is_dir():
         return {
@@ -120,6 +126,25 @@ def deploy() -> dict[str, Any]:
         pull = _git_pull(repository_dir)
         if not pull["success"]:
             return pull
+
+        if "homelab-telegram-bot" in configured_services():
+            if not telegram_bot_repository_dir.is_dir():
+                return {
+                    "success": False,
+                    "step": "git_pull_bot",
+                    "error": (
+                        "Telegram bot repository directory not found: "
+                        f"{telegram_bot_repository_dir}"
+                    ),
+                }
+
+            bot_pull = _git_pull(telegram_bot_repository_dir)
+            if not bot_pull["success"]:
+                return {
+                    "success": False,
+                    "step": "git_pull_bot",
+                    "error": bot_pull["error"],
+                }
 
         sync_dir = repository_dir / "configs-apps" / "app-config-sync"
         sync_commands = [
