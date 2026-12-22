@@ -8,9 +8,9 @@ Requires=homelab-mcp.service
 Type=simple
 User=dalves
 
-WorkingDirectory=/home/dalves/automation/homelab-telegram-bot
+WorkingDirectory=/home/dalves/homelab-telegram-bot
 
-ExecStart=/home/dalves/automation/homelab-telegram-bot/.venv/bin/python /home/dalves/automation/homelab-telegram-bot/bot.py
+ExecStart=/home/dalves/homelab-telegram-bot/.venv/bin/python /home/dalves/homelab-telegram-bot/bot.py
 
 Restart=always
 RestartSec=5
