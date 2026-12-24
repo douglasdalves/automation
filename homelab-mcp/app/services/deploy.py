@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import os
 import subprocess
 import threading
@@ -12,7 +13,7 @@ from app.services.docker import manage_container
 _deploy_lock = threading.Lock()
 _COMMAND_TIMEOUT = Config.DEPLOY_COMMAND_TIMEOUT
 _MAX_OUTPUT_LENGTH = 2000
-_DEFAULT_SERVICES = ("homelab-telegram-bot", "homelab-mcp")
+_DEFAULT_SERVICES = ("homelab-mcp",)
 _FINANCE_CONTAINERS = ("dc-finance-api", "dc-finance-dash")
 
 
@@ -104,7 +105,17 @@ def _git_pull(repository_dir: Path) -> dict[str, Any]:
     return {"success": True, "output": _output(pull)}
 
 
-def deploy() -> dict[str, Any]:
+def _restart_after_response(service: str) -> None:
+    try:
+        if not restart_service(service)["success"]:
+            logging.getLogger(__name__).error(
+                "Falha ao reiniciar %s depois do deploy", service
+            )
+    finally:
+        _deploy_lock.release()
+
+
+def deploy(*, via_mcp: bool = False) -> dict[str, Any]:
     repository_dir = Path(os.getenv("DEPLOY_REPOSITORY_DIR", ".")).expanduser()
     telegram_bot_repository_dir = Path(
         os.getenv(
@@ -122,6 +133,7 @@ def deploy() -> dict[str, Any]:
     if not _deploy_lock.acquire(blocking=False):
         return {"success": False, "error": "A deploy is already running."}
 
+    scheduled = False
     try:
         pull = _git_pull(repository_dir)
         if not pull["success"]:
@@ -200,6 +212,12 @@ def deploy() -> dict[str, Any]:
                 }
 
         services = configured_services()
+        deferred = None
+        if via_mcp:
+            # Restart the API only after giving the caller time to receive the response.
+            names = ("homelab-mcp", "homelab-mcp.service")
+            deferred = next((name for name in services if name in names), None)
+            services = tuple(name for name in services if name not in names)
         restarted_services: list[str] = []
         for service in services:
             try:
@@ -230,14 +248,21 @@ def deploy() -> dict[str, Any]:
                 }
             restarted_services.append(service)
 
+        if deferred:
+            timer = threading.Timer(3, _restart_after_response, args=(deferred,))
+            timer.daemon = True
+            timer.start()
+            scheduled = True
         return {
             "success": True,
+            "mcp_restart_scheduled": scheduled,
             "step": "complete",
             "git_pull": pull["output"],
             "restarted_services": restarted_services,
         }
     finally:
-        _deploy_lock.release()
+        if not scheduled:
+            _deploy_lock.release()
 
 
 def sync_app_configs() -> dict[str, Any]:
