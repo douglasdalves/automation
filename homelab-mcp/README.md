@@ -116,10 +116,10 @@ Quando `deploy_homelab` e chamado, as etapas sao executadas nesta ordem:
 
 O deploy nao executa se ja houver outro deploy em andamento. Se qualquer etapa falhar, ele para naquele ponto e retorna a etapa, o servico envolvido e o erro. Os comandos possuem o limite definido por `DEPLOY_COMMAND_TIMEOUT`.
 
-Por padrao, os servicos reiniciados sao `homelab-telegram-bot` e `homelab-mcp`. Essa lista pode ser alterada no `.env`:
+Por padrao, somente o homelab-mcp reinicia. Pelo Telegram, o MCP agenda seu reinicio para tres segundos depois das outras etapas. Mantenha o bot Docker fora da lista de servicos do systemd. Essa lista pode ser alterada no `.env`:
 
 ```env
-DEPLOY_SERVICES=homelab-telegram-bot,homelab-mcp
+DEPLOY_SERVICES=homelab-mcp
 ```
 
 O `/deploy` do bot apenas chama essa ferramenta MCP e mostra o resultado no Telegram.

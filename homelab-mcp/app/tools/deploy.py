@@ -16,7 +16,7 @@ def register_deploy_tools(mcp):
     @mcp.tool()
     def deploy_homelab() -> dict:
         """Atualiza o repositório do homelab com git pull."""
-        return deploy()
+        return deploy(via_mcp=True)
 
     @mcp.tool()
     def deploy_finance_app() -> dict:
