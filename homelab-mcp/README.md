@@ -210,3 +210,14 @@ Para o backup manual, inclua tambem a regra restrita ao script instalado:
 ```sudoers
 dalves ALL=(root) NOPASSWD: /usr/local/bin/finance_backup.sh
 ```
+
+## Atualizar o agente com /deploy_infra
+
+O MCP deve rodar como o dono de ~/homelab-deploy, com a sessão systemd
+de usuário disponível, deploy.toml configurado e acesso Git ao origin.
+O comando usa a main, testa o commit remoto em um clone temporário e
+aceita somente avanço direto. Instala as duas unidades em ~/.config/systemd/user,
+recarrega o systemd do usuário e reinicia homelab-deploy.timer, mesmo se parado.
+O timer pode iniciar um deploy automático após um minuto. Para persistir após
+reinicialização, mantenha o timer habilitado e o linger configurado.
+O /deploy_sync continua independente. Publique o MCP antes do novo bot.
