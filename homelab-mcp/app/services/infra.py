@@ -1,6 +1,7 @@
 """Update the existing user-owned release agent on Linux."""
 
 import os
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -13,6 +14,8 @@ UNITS = ("homelab-deploy.service", TIMER)
 
 def _run(root, *args):
     env = os.environ.copy()
+    if args[0] == "/usr/bin/python3":
+        env = {"PATH": os.defpath, "PYTHONUTF8": "1"}
     if args[0] == "systemctl":
         runtime = f"/run/user/{os.getuid()}"
         env.update(
@@ -59,10 +62,21 @@ def deploy_infra():
         _run(root, "git", "fetch", "origin", "refs/heads/main")
         revision = _run(root, "git", "rev-parse", "FETCH_HEAD")
         _run(root, "git", "merge-base", "--is-ancestor", "HEAD", revision)
-        step = "testar a versão candidata"
+        step = "criar pasta temporaria"
         with tempfile.TemporaryDirectory() as folder:
             candidate = Path(folder)
-            _run(root, "git", "clone", "--local", "--no-checkout", str(root), folder)
+            step = "copiar o clone local (git clone)"
+            _run(
+                root,
+                "git",
+                "clone",
+                "--local",
+                "--no-hardlinks",
+                "--no-checkout",
+                str(root),
+                folder,
+            )
+            step = f"extrair {revision[:8]} (git checkout)"
             _run(candidate, "git", "checkout", "--detach", revision)
             for name in ("deploy.py", "test_deploy.py", *UNITS):
                 path = candidate / name
@@ -71,6 +85,7 @@ def deploy_infra():
                         "success": False,
                         "error": f"Arquivo inválido em main: {name}",
                     }
+            step = f"executar unittest em {revision[:8]}"
             _run(candidate, "/usr/bin/python3", "-m", "unittest", "test_deploy")
         step = "atualizar o clone, instalar as unidades e reiniciar o timer"
         _activate(root, revision)
@@ -80,7 +95,19 @@ def deploy_infra():
             "success": False,
             "error": "Agente ocupado. Tente novamente em instantes.",
         }
-    except (OSError, subprocess.SubprocessError):
-        return {"success": False, "error": f"Falha ao {step}."}
+    except subprocess.CalledProcessError as exc:
+        detail = f"exit {exc.returncode}"
+        if exc.cmd[0] == "/usr/bin/python3":
+            # Report only test identifiers, never raw stderr or environment values.
+            failures = re.findall(
+                r"^(?:FAIL|ERROR): (\w+)", exc.stderr or "", re.MULTILINE
+            )
+            if failures:
+                detail += " - " + ", ".join(failures[:3])
+        return {"success": False, "error": f"Falha ao {step} ({detail})."}
+    except subprocess.TimeoutExpired:
+        return {"success": False, "error": f"Tempo esgotado ao {step}."}
+    except OSError as exc:
+        return {"success": False, "error": f"Falha ao {step} (errno {exc.errno})."}
     finally:
         _deploy_lock.release()
