@@ -5,7 +5,11 @@ from unittest.mock import patch
 from app.services import deploy
 
 
-@patch.dict(os.environ, DEPLOY_SERVICES="homelab-mcp,other", DEPLOY_REPOSITORY_DIR=".")
+@patch.dict(
+    os.environ,
+    DEPLOY_SERVICES="homelab-mcp,other,homelab-telegram-bot,homelab-telegram-bot.service",
+    DEPLOY_REPOSITORY_DIR=".",
+)
 @patch.object(deploy, "_git_pull", return_value={"success": True, "output": "ok"})
 @patch("app.services.deploy.subprocess.run")
 @patch("app.services.deploy.threading.Timer")
@@ -13,6 +17,7 @@ class DeployRestartTests(unittest.TestCase):
     def test_mcp_restarts_after_other_services(self, timer, run, pull):
         run.return_value.returncode = 0
         result = deploy.deploy(via_mcp=True)
+        pull.assert_called_once()
         self.assertTrue(result["mcp_restart_scheduled"])
         self.assertEqual(result["restarted_services"], ["other"])
         timer.return_value.start.assert_called_once()

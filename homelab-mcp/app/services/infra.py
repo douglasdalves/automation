@@ -86,7 +86,15 @@ def deploy_infra():
                         "error": f"Arquivo inválido em main: {name}",
                     }
             step = f"executar unittest em {revision[:8]}"
-            _run(candidate, "/usr/bin/python3", "-m", "unittest", "test_deploy")
+            _run(
+                candidate,
+                "/usr/bin/python3",
+                "-m",
+                "unittest",
+                "discover",
+                "-p",
+                "test*.py",
+            )
         step = "atualizar o clone, instalar as unidades e reiniciar o timer"
         _activate(root, revision)
         return {"success": True, "commit": revision[:8]}
