@@ -4,9 +4,15 @@ from app.services.deploy import (
     restart_service,
     sync_app_configs,
 )
+from app.services.infra import deploy_infra as update_infra
 
 
 def register_deploy_tools(mcp):
+    @mcp.tool()
+    def deploy_infra() -> dict:
+        """Atualiza o homelab-deploy e reinicia o timer do usuário."""
+        return update_infra()
+
     @mcp.tool()
     def deploy_homelab() -> dict:
         """Atualiza o repositório do homelab com git pull."""
