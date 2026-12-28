@@ -124,7 +124,7 @@ def _backup_status() -> dict[str, Any]:
             for path in backup_dir.iterdir()
             if path.is_file()
             and path.name.startswith("finance-")
-            and path.name.endswith(".db.gz")
+            and path.name.endswith((".db.gz", ".zip"))
         ]
         latest = max(backups, key=lambda path: path.stat().st_mtime, default=None)
         if latest is None:

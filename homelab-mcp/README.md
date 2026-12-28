@@ -93,11 +93,11 @@ acesso na firewall ao host do bot.
 - `restart_homelab_service`: reinicia um servico listado em `DEPLOY_SERVICES`.
 
 O `/diagnostico` mostra a presença de configurações sem expor seus valores e verifica
-o último arquivo `finance-*.db.gz` no diretório `FINANCE_BACKUP_DIR`. Configure
+o último arquivo `finance-*.zip` ou `finance-*.db.gz` no diretório `FINANCE_BACKUP_DIR`. Configure
 `FINANCE_BACKUP_DIR` com o mesmo valor de `BACKUP_DIR` em
 `/etc/finance-backup.conf`. Um backup com mais de 36 horas é sinalizado como antigo.
 O `/finance_bkp` mostra o remote e o caminho do arquivo enviado, e só confirma sucesso
-depois de verificar o arquivo usando a configuração do `rclone` carregada pelo script.
+depois de comparar os bytes remotos com o ZIP validado localmente. A última cópia confirmada fica em `finance-latest.zip`.
 O estado dos serviços é consultado sem reiniciá-los; containers parados são listados
 como aviso para que possam ser avaliados conforme o uso esperado.
 

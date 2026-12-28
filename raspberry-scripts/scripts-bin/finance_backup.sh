@@ -1,6 +1,8 @@
 #!/bin/bash
 
 set -Eeuo pipefail
+umask 077
+ARCHIVE=''
 
 TELEGRAM_CONFIG_FILE="${TELEGRAM_CONFIG_FILE:-/usr/local/bin/telegram.conf}"
 if [ -f "$TELEGRAM_CONFIG_FILE" ]; then
@@ -22,16 +24,9 @@ send_failure_notification() {
     >/dev/null 2>&1 || true
 }
 
-cleanup() {
-  if [ -n "${CONTAINER_NAME:-}" ] && [ -n "${CONTAINER_SNAPSHOT:-}" ]; then
-    docker exec "$CONTAINER_NAME" rm -f "$CONTAINER_SNAPSHOT" >/dev/null 2>&1 || true
-  fi
-  rm -f "${LOCAL_SNAPSHOT:-}" "${ARCHIVE:-}" || true
-}
-
 on_exit() {
   local status=$?
-  cleanup
+  if [[ -n "$ARCHIVE" ]]; then rm -f -- "$ARCHIVE" || true; fi
 
   if [ "$status" -ne 0 ]; then
     send_failure_notification "$status"
@@ -82,7 +77,7 @@ if [ -z "$RCLONE_REMOTE" ]; then
   exit 1
 fi
 
-for command in docker gzip rclone; do
+for command in docker python3 rclone cmp mktemp; do
   if ! command -v "$command" >/dev/null 2>&1; then
     echo "Erro: comando nao encontrado: $command" >&2
     exit 1
@@ -102,43 +97,28 @@ if ! docker inspect --format '{{.State.Running}}' "$CONTAINER_NAME" 2>/dev/null 
 fi
 
 mkdir -p "$BACKUP_DIR"
-DATE=$(date +%Y-%m-%d_%H-%M-%S)
-CONTAINER_SNAPSHOT="/tmp/finance-backup-${DATE}.db"
-LOCAL_SNAPSHOT="$BACKUP_DIR/finance-${DATE}.db"
-ARCHIVE="$LOCAL_SNAPSHOT.gz"
-REMOTE_TARGET="${RCLONE_REMOTE}:${RCLONE_PATH}"
-
-echo "Criando snapshot SQLite consistente..."
-docker exec -i "$CONTAINER_NAME" python3 - "$CONTAINER_DATABASE" "$CONTAINER_SNAPSHOT" <<'PY'
-import sqlite3
-import sys
-
-source_path, target_path = sys.argv[1:]
-with sqlite3.connect(source_path) as source:
-    with sqlite3.connect(target_path) as target:
-        source.backup(target)
-PY
-
-echo "Copiando snapshot para o Raspberry..."
-docker cp "${CONTAINER_NAME}:${CONTAINER_SNAPSHOT}" "$LOCAL_SNAPSHOT"
-
-if command -v sqlite3 >/dev/null 2>&1; then
-  if [ "$(sqlite3 "$LOCAL_SNAPSHOT" 'PRAGMA integrity_check;')" != "ok" ]; then
-    echo "Erro: integrity_check falhou" >&2
-    exit 1
-  fi
-else
-  echo "Aviso: sqlite3 nao instalado; integrity_check local ignorado" >&2
+HELPER="$(dirname "$0")/finance_archive.py"
+CONTAINER_DATA_DIR="${CONTAINER_DATA_DIR:-$(dirname "$CONTAINER_DATABASE")}"
+OPTIONS=()
+if [[ "${ALLOW_MISSING_JSON:-0}" == 1 ]]; then
+  OPTIONS+=(--allow-missing)
 fi
+ARCHIVE=$(mktemp "$BACKUP_DIR/.finance-XXXXXXXX")
+REMOTE_TARGET="${RCLONE_REMOTE}:${RCLONE_PATH}"
+REMOTE_FILE="$REMOTE_TARGET/finance-$(date -u +%Y-%m-%d_%H-%M-%S)-${ARCHIVE##*-}.zip"
 
-gzip -9 "$LOCAL_SNAPSHOT"
+echo "Criando snapshot SQLite e validando arquivos financeiros..."
+docker exec -i "$CONTAINER_NAME" python3 - create "$CONTAINER_DATABASE" "$CONTAINER_DATA_DIR" "${OPTIONS[@]}" < "$HELPER" > "$ARCHIVE"
+python3 "$HELPER" verify "$ARCHIVE"
 echo "Enviando backup para $REMOTE_TARGET..."
-REMOTE_FILE="$REMOTE_TARGET/$(basename "$ARCHIVE")"
-rclone copyto "$ARCHIVE" "$REMOTE_FILE" --no-traverse
-rclone lsjson --stat "$REMOTE_FILE" >/dev/null
+rclone copyto "$ARCHIVE" "$REMOTE_FILE" --no-traverse --immutable
+rclone cat "$REMOTE_FILE" | cmp - "$ARCHIVE"
+mv -fT "$ARCHIVE" "$BACKUP_DIR/finance-latest.zip"
+ARCHIVE=""
 
-if [[ "$RETENTION_DAYS" =~ ^[0-9]+$ ]]; then
-  rclone delete "$REMOTE_TARGET" --min-age "${RETENTION_DAYS}d" --include 'finance-*.db.gz' --no-traverse
+if [[ "$RETENTION_DAYS" =~ ^[1-9][0-9]*$ ]]; then
+  rclone delete "$REMOTE_TARGET" --min-age "${RETENTION_DAYS}d" --max-depth 1 \
+    --include 'finance-*.zip' --include 'finance-*.db.gz'
 else
   echo "Aviso: RETENTION_DAYS invalido; limpeza remota ignorada" >&2
 fi
