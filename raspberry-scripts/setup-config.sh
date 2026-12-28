@@ -26,6 +26,7 @@ echo "Copiando $LOCAL_CONF para /usr/local/bin/..."
 sudo cp "$CONTAINERS_CONF" /usr/local/bin/docker-containers.conf
 sudo cp "$DOCKER_MORNING_START" /usr/local/bin/docker_morning_start.sh
 sudo cp "$DOCKER_NIGHT_STOP" /usr/local/bin/docker_night_stop.sh
+sudo install -m 644 "$SCRIPT_DIR/finance_archive.py" /usr/local/bin/finance_archive.py || exit 1
 sudo cp "$FINANCE_BACKUP" /usr/local/bin/finance_backup.sh
 
 # Define permissões apropriadas
