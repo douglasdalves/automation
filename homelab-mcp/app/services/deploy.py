@@ -8,13 +8,11 @@ from pathlib import Path
 from typing import Any
 
 from app.config import Config
-from app.services.docker import manage_container
 
 _deploy_lock = threading.Lock()
 _COMMAND_TIMEOUT = Config.DEPLOY_COMMAND_TIMEOUT
 _MAX_OUTPUT_LENGTH = 2000
 _DEFAULT_SERVICES = ("homelab-mcp",)
-_FINANCE_CONTAINERS = ("dc-finance-api", "dc-finance-dash")
 
 
 def configured_services() -> tuple[str, ...]:
@@ -266,48 +264,5 @@ def sync_app_configs() -> dict[str, Any]:
             }
 
         return {"success": True, "step": "sync_configs"}
-    finally:
-        _deploy_lock.release()
-
-
-def deploy_finance() -> dict[str, Any]:
-    repository_dir = Path(
-        os.getenv("FINANCE_REPOSITORY_DIR", "/home/dalves/homelab-finance")
-    ).expanduser()
-
-    if not repository_dir.is_dir():
-        return {
-            "success": False,
-            "step": "git_pull",
-            "error": f"Repository directory not found: {repository_dir}",
-        }
-
-    if not _deploy_lock.acquire(blocking=False):
-        return {"success": False, "error": "A deploy is already running."}
-
-    try:
-        pull = _git_pull(repository_dir)
-        if not pull["success"]:
-            return pull
-
-        restarted_containers: list[str] = []
-        for container in _FINANCE_CONTAINERS:
-            restart = manage_container(container, "restart")
-            if not restart["success"]:
-                return {
-                    "success": False,
-                    "step": "restart_container",
-                    "container": container,
-                    "restarted_containers": restarted_containers,
-                    "error": restart.get("error", "failed to restart container"),
-                }
-            restarted_containers.append(container)
-
-        return {
-            "success": True,
-            "step": "complete",
-            "git_pull": pull["output"],
-            "restarted_containers": restarted_containers,
-        }
     finally:
         _deploy_lock.release()

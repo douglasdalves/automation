@@ -35,7 +35,7 @@ Para texto livre, a IA pode solicitar ferramentas MCP e usar as respostas reais 
 | Verificar serviços, containers, configurações e último backup financeiro | `/diagnostico` |
 | Atualizar o repositório e aplicar o deploy geral | `/deploy` |
 | Sincronizar somente os arquivos de configuração | `/deploy_sync` |
-| Publicar/reiniciar a aplicação financeira | `/deploy_finance` |
+| Consultar versões da API e do dashboard do Finance | `/versao` |
 | Consultar finanças atuais ou de um mês com `/finance Mmm/aa` e `/finance_invest Mmm/aa`, lançar uma conta fixa ou iniciar backup | `/finance`, `/finance_invest`, `/finance_contas`, `/conta_fixa`, `/finance_bkp` |
 | Reiniciar um serviço permitido | `/restart_service` |
 | Iniciar, parar ou reiniciar um container Docker | `/start_docker`, `/stop_docker`, `/restart_docker` |
@@ -64,7 +64,7 @@ O bot está em [homelab-telegram-bot](homelab-telegram-bot). O servidor MCP em [
 
 - **`/deploy`:** atualiza a branch atual de `origin` com `git pull --ff-only`, aplica a configuração do serviço de sincronização, atualiza o systemd e reinicia os serviços permitidos (por padrão, bot e MCP).
 - **`/deploy_sync`:** inicia `app-config-sync.service` para copiar os arquivos definidos, sem atualizar o repositório nem reiniciar todos os serviços.
-- **`/deploy_finance`:** atualiza o repositório definido em `FINANCE_REPOSITORY_DIR` e reinicia os containers financeiros configurados. Por padrão, usa `/home/dalves/homelab-finance`, separado do repositório do bot e do MCP.
+- O Finance usa imagens versionadas e o projeto `homelab-deploy`. O MCP bloqueia o Compose antigo em `/create_docker`.
 
 Deploy e sincronização usam um bloqueio para impedir operações simultâneas. As configurações de sincronização ficam em [configs-apps/app-config-sync](configs-apps/app-config-sync).
 
