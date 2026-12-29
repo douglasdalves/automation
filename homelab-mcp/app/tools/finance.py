@@ -1,6 +1,7 @@
 import secrets
 
 from app.config import Config
+from app.services.docker import finance_versions
 from app.services.finance import (
     get_current_month_accounts,
     get_current_month_investments,
@@ -21,6 +22,11 @@ from app.services.finance_backup import run_finance_backup
 
 
 def register_finance_tools(mcp):
+    @mcp.tool()
+    def get_finance_versions() -> dict:
+        """Consulta as versões da API e do dashboard em execução no Docker."""
+        return finance_versions()
+
     @mcp.tool()
     def get_current_finance_summary() -> dict:
         """Consulta no dashboard financeiro o resumo mensal do mês atual."""

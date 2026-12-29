@@ -1,10 +1,37 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
 from typing import Any
+
+_LEGACY_FINANCE = {"dc-finan-dashboard.yaml", "dc-finan-dashboard.yml"}
+
+
+def finance_versions() -> dict[str, Any]:
+    """Read only the state and image reference of the two Finance containers."""
+    versions = {}
+    for key, name in (("api", "dc-finance-api"), ("web", "dc-finance-dash")):
+        result = _run_docker_command(
+            [
+                "container",
+                "inspect",
+                "--format",
+                "{{.State.Status}} {{.Config.Image}}",
+                name,
+            ]
+        )
+        prefix = f"running ghcr.io/douglasdalves/homelab-finance-{key}:"
+        ref = result.get("stdout", "").strip()
+        tag = (
+            ref[len(prefix) :]
+            if result.get("success") and ref.startswith(prefix)
+            else ""
+        )
+        versions[key] = tag if re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag) else None
+    return {"success": all(versions.values()), **versions}
 
 
 def _get_compose_directory() -> Path:
@@ -18,6 +45,8 @@ def _get_compose_directory() -> Path:
 
 def _is_valid_compose_file_name(file_name: str) -> bool:
     if not file_name or file_name.strip() != file_name:
+        return False
+    if file_name.lower() in _LEGACY_FINANCE:
         return False
     if file_name.startswith("."):
         return False
@@ -36,7 +65,7 @@ def list_compose_files() -> dict[str, Any]:
 
     files = []
     for path in sorted(compose_dir.iterdir(), key=lambda item: item.name.lower()):
-        if path.is_file() and path.name.lower().endswith((".yaml", ".yml")):
+        if path.is_file() and _is_valid_compose_file_name(path.name):
             files.append(path.name)
 
     return {"success": True, "files": files}
