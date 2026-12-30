@@ -35,6 +35,7 @@ Para texto livre, a IA pode solicitar ferramentas MCP e usar as respostas reais 
 | Verificar serviços, containers, configurações e último backup financeiro | `/diagnostico` |
 | Atualizar o repositório e aplicar o deploy geral | `/deploy` |
 | Sincronizar somente os arquivos de configuração | `/deploy_sync` |
+| Atualizar o agente de releases e reiniciar seu timer | `/deploy_infra` |
 | Consultar versões da API e do dashboard do Finance | `/versao` |
 | Consultar finanças atuais ou de um mês com `/finance Mmm/aa` e `/finance_invest Mmm/aa`, lançar uma conta fixa ou iniciar backup | `/finance`, `/finance_invest`, `/finance_contas`, `/conta_fixa`, `/finance_bkp` |
 | Reiniciar um serviço permitido | `/restart_service` |
@@ -44,27 +45,52 @@ Para texto livre, a IA pode solicitar ferramentas MCP e usar as respostas reais 
 
 Também é possível descrever o pedido em linguagem natural. A IA só deve afirmar que uma ação ocorreu quando a ferramenta retornar esse resultado.
 
-## Como o fluxo se organiza
+## Arquitetura
 
 ```text
-Telegram → bot e validação de acesso → handler ou IA
-                                      ↓
-                               cliente MCP via HTTP
-                                      ↓
-                    ferramentas de saúde, Docker, deploy e finanças
-                                      ↓
-                 host local: systemd, containers, arquivos e scripts
-                                      ↓
-                         resultado de volta ao Telegram
+        Telegram Bot                       Agente IA local
+       (repo separado)                     (repo separado)
+        MCP via HTTP                      MCP via túnel SSH
+              │                                   │
+              └─────────────────┬─────────────────┘
+                                ↕
+                  ┌───────────────────────────┐
+                  │   Homelab MCP (FastMCP)   │
+                  │  HTTP · tools e serviços  │
+                  └───────────────────────────┘
+                                │
+              ┌─────────────────┴─────────────────┐
+              │                                   │
+┌───────────────────────────┐       ┌───────────────────────────┐
+│   Raspberry Pi / Linux    │       │     Integrações HTTP      │
+│     Docker · systemd      │       │        Finance API        │
+│   Métricas · manutenção   │       │     Speedtest Tracker     │
+└───────────────────────────┘       └───────────────────────────┘
+              │
+              ├── configs-apps / sincronização
+              ├── dc-local / Docker Compose
+              ├── raspberry-scripts / rotinas e backups
+              └── homelab-deploy / agente de releases
+
+               GitHub Actions (runner self-hosted)
+                                ↓
+              Rotina local de deploy do automation
 ```
 
-O bot está em [homelab-telegram-bot](homelab-telegram-bot). O servidor MCP em [homelab-mcp](homelab-mcp) registra as ferramentas e delega a execução aos serviços locais.
+O bot e o agente de IA local são mantidos em repositórios independentes:
+[homelab-telegram-bot](https://github.com/douglasdalves/homelab-telegram-bot) e
+[homelab-ai-agent](https://github.com/douglasdalves/homelab-ai-agent). O servidor
+MCP em [homelab-mcp](homelab-mcp) registra as ferramentas e delega a execução
+às integrações e aos serviços locais. O agente de releases é o
+[homelab-deploy](https://github.com/douglasdalves/homelab-deploy), que atualiza
+as imagens versionadas do bot e do Finance.
 
 ### O que cada ação de deploy faz
 
-- **`/deploy`:** atualiza a branch atual de `origin` com `git pull --ff-only`, aplica a configuração do serviço de sincronização, atualiza o systemd e reinicia os serviços permitidos (por padrão, bot e MCP).
+- **`/deploy`:** atualiza a branch atual de `origin` com `git pull --ff-only`, aplica a configuração do serviço de sincronização, atualiza o systemd e reinicia os serviços permitidos (por padrão, MCP).
 - **`/deploy_sync`:** inicia `app-config-sync.service` para copiar os arquivos definidos, sem atualizar o repositório nem reiniciar todos os serviços.
-- O Finance usa imagens versionadas e o projeto `homelab-deploy`. O MCP bloqueia o Compose antigo em `/create_docker`.
+- **`/deploy_infra`:** testa e atualiza o agente de releases e reinicia seu timer de usuário.
+- O Finance e o bot usam imagens versionadas e o projeto `homelab-deploy`. O MCP bloqueia o Compose antigo em `/create_docker`.
 
 Deploy e sincronização usam um bloqueio para impedir operações simultâneas. As configurações de sincronização ficam em [configs-apps/app-config-sync](configs-apps/app-config-sync).
 
@@ -98,9 +124,11 @@ O workflow não roda em pull requests e só aceita execução na branch `main`. 
 
 ## Componentes
 
-| Diretório | Papel no fluxo |
+| Componente | Papel no fluxo |
 | --- | --- |
-| [homelab-telegram-bot](homelab-telegram-bot) | Recebe solicitações, valida acesso, executa comandos e integra a IA e o cliente MCP. |
+| [homelab-telegram-bot](https://github.com/douglasdalves/homelab-telegram-bot) | Repositório separado: recebe solicitações, valida acesso e integra a IA e o cliente MCP. |
+| [homelab-ai-agent](https://github.com/douglasdalves/homelab-ai-agent) | Agente de terminal com Ollama local e acesso ao MCP por SSH. |
+| [homelab-deploy](https://github.com/douglasdalves/homelab-deploy) | Agente de atualização de imagens por releases e Docker Compose. |
 | [homelab-mcp](homelab-mcp) | Expõe ferramentas MCP para consultar e operar os serviços do homelab. |
 | [configs-apps](configs-apps) | Mantém configurações compartilhadas e sincronização de arquivos. |
 | [dc-local](dc-local) | Guarda arquivos Docker Compose usados para subir serviços locais. |
@@ -108,7 +136,7 @@ O workflow não roda em pull requests e só aceita execução na branch `main`. 
 
 O dashboard financeiro é mantido separadamente em
 [homelab-finance](https://github.com/douglasdalves/homelab-finance). Este
-repositório mantém a integração financeira pelo bot e pelo MCP, além das
+repositório mantém a integração financeira pelo MCP, além das
 rotinas de backup do homelab.
 
 ## Configuração e acesso
@@ -119,7 +147,7 @@ Configure os arquivos de ambiente usados pelo bot e pelo MCP antes de iniciar os
 - `MCP_URL`
 - `AI_API_URL`, `AI_API_KEY` e `AI_MODEL`
 
-Os módulos de configuração estão em [homelab-telegram-bot/config.py](homelab-telegram-bot/config.py) e [homelab-mcp/app/config.py](homelab-mcp/app/config.py). Não publique tokens ou chaves em documentação ou no Git.
+Os módulos de configuração estão em [app/config.py do bot](https://github.com/douglasdalves/homelab-telegram-bot/blob/main/app/config.py) e [homelab-mcp/app/config.py](homelab-mcp/app/config.py). Não publique tokens ou chaves em documentação ou no Git.
 As configurações obrigatórias do bot e os valores inteiros do MCP são validados
 na inicialização; erros informam qual variável deve ser corrigida.
 Quando bot e MCP estiverem no mesmo host, use `MCP_HOST=127.0.0.1` e
@@ -131,6 +159,6 @@ somente na interface necessária e restrinja o acesso na firewall ao host do bot
 ## Referências
 
 - [Servidor MCP](homelab-mcp/README.md)
-- [Bot do Telegram](homelab-telegram-bot/README.md)
+- [Bot do Telegram](https://github.com/douglasdalves/homelab-telegram-bot)
 - [Sincronização de configurações](configs-apps/app-config-sync/README.md)
 - [Dashboard financeiro](https://github.com/douglasdalves/homelab-finance)
